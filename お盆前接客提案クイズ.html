@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JINS 製品接客提案クイズ（選択肢ランダム版）</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .feedback-correct {
+            background-color: #ecfdf5;
+            color: #065f46;
+            border-color: #10b981;
+        }
+        .feedback-incorrect {
+            background-color: #fef2f2;
+            color: #991b1b;
+            border-color: #ef4444;
+        }
+        .highlight-correct {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <main class="w-full max-w-3xl mx-auto">
+        <div id="quiz-container" class="bg-white rounded-2xl shadow-lg overflow-hidden transition-all duration-300">
+            
+            <div class="p-8 md:p-10">
+                <header class="mb-8 text-center">
+                    <h1 class="text-3xl md:text-4xl font-bold text-gray-900">JINS 製品接客提案クイズ</h1>
+                    <p class="mt-3 text-gray-600">お客様のニーズを的確に捉え、最適な一本を提案するスキルを試してみましょう。各シナリオを読み、最も効果的な提案を選択してください。</p>
+                </header>
+
+                <div id="progress-container" class="mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <span id="progress-text" class="text-sm font-medium text-blue-700"></span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500 ease-out"></div>
+                    </div>
+                </div>
+
+                <div id="question-area">
+                    <p id="question-text" class="text-lg md:text-xl font-semibold leading-relaxed mb-4"></p>
+                    <p id="hint-text" class="text-sm text-gray-500 bg-gray-100 p-3 rounded-lg mb-6"></p>
+                    <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <div id="feedback-area" class="mt-6 hidden">
+                    <div id="feedback-box" class="p-4 border-l-4 rounded-md">
+                        <h3 id="feedback-title" class="font-bold text-lg"></h3>
+                        <p id="rationale-text" class="mt-2 text-sm"></p>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="bg-gray-50 px-8 py-4 flex justify-end">
+                <button id="next-button" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-md hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-300 transform hover:scale-105 hidden">
+                    次へ
+                </button>
+            </footer>
+        </div>
+
+        <div id="end-screen" class="hidden text-center bg-white rounded-2xl shadow-lg p-8 md:p-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900">クイズ完了！</h2>
+            <p class="mt-4 text-lg text-gray-600">お疲れ様でした。あなたのスコアは...</p>
+            <div class="my-8">
+                <span id="final-score" class="text-7xl font-bold text-blue-600"></span>
+                <span class="text-2xl text-gray-500">/ <span id="total-questions"></span> 問正解</span>
+            </div>
+            <p id="final-message" class="text-base text-gray-700 mb-8"></p>
+            <button id="show-answers-button" class="bg-gray-600 text-white font-bold py-3 px-8 rounded-full shadow-md hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-300 transform hover:scale-105 mb-4">
+                結果と解答を見る
+            </button>
+            <button id="restart-button" class="bg-blue-600 text-white font-bold py-4 px-10 rounded-full shadow-md hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-300 transform hover:scale-105">
+                もう一度挑戦する
+            </button>
+        </div>
+
+        <div id="review-screen" class="hidden bg-white rounded-2xl shadow-lg p-8 md:p-12">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-900 text-center mb-6">問題と解答の一覧</h2>
+            <div id="review-content" class="space-y-8">
+                <!-- 回答内容がここに動的に表示されます -->
+            </div>
+            <div class="mt-8 text-center">
+                <button id="back-to-start-button" class="bg-blue-600 text-white font-bold py-4 px-10 rounded-full shadow-md hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-300 transform hover:scale-105">
+                    トップに戻る
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // クイズデータ: Ultra Light Titaniumの定義を修正し、再構成した10問のクイズ
+        const quizData = {
+            "questions": [
+                {
+                    "question": "小学生のお子様を持つ30代女性のお客様。「子供の眼鏡はすぐに壊れてしまって...。安心してかけさせられる、丈夫で軽い眼鏡が欲しい」と話しています。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "お子様向けには、軽さと耐久性を両立したJINSの定番製品が最適です。",
+                    "answerOptions": [
+                        { "text": "JINS Airframeを提案し、軽量で柔軟性が高く、衝撃に強い点を強調する。", "rationale": "JINS Airframeは超軽量かつ柔軟な素材で、活発なお子様にも安心してかけさせることができます。JINS360は小学生には大きすぎる商材です。", "isCorrect": true },
+                        { "text": "JINS360を提案し、360°あらゆる方向からの衝撃に強い構造であることを強調する。", "rationale": "JINS360は耐久性に優れますが、小学生にはサイズが大きすぎる場合が多いです。", "isCorrect": false },
+                        { "text": "Ultra Light Titaniumを提案し、JINS史上最軽量でかけていることを忘れるほどの快適さを訴求する。", "rationale": "軽さはメリットですが、お子様の使用では耐久性への懸念が残ります。", "isCorrect": false },
+                        { "text": "Combination Titaniumを提案し、トレンドを取り入れたデザインでファッション性をアピールする。", "rationale": "デザイン性は魅力的ですが、お子様の「丈夫さ」というニーズには直接応えられません。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "週末に登山やキャンプなどアクティブな趣味を楽しむ40代男性のお客様。「眼鏡をかけたまま寝てしまったり、うっかり踏んでしまったりして、フレームが歪むのが悩み。丈夫で長く使える眼鏡が欲しい」と話しています。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "高い耐久性と形状記憶性を持つ製品が適しています。",
+                    "answerOptions": [
+                        { "text": "JINS360を提案し、360°あらゆる方向からの衝撃に強い構造であることを強調する。", "rationale": "JINS360は、アクティブな趣味やうっかり扱いが雑になるシーンでも、歪みにくく壊れにくい耐久性が魅力です。", "isCorrect": true },
+                        { "text": "Ultra Light Titaniumを提案し、超軽量で長時間かけても疲れにくい点を強調する。", "rationale": "軽さはメリットですが、お客様の「歪みにくさ」や「丈夫さ」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "Combination Titaniumを提案し、ニッケルフリー素材で肌に優しい点をアピールする。", "rationale": "肌への優しさはメリットですが、お客様の「丈夫さ」や「歪みにくさ」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "JINS TODAY 25-26FWを提案し、ビジネスシーンにも馴染む洗練されたデザインであることを強調する。", "rationale": "デザイン性は重要ですが、アクティブな使用における耐久性への訴求としては弱いです。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "長時間のデスクワークで目を酷使する20代女性のお客様。「眼鏡をかけると鼻に跡がつくのが気になるし、重さで疲れてしまう。軽くて、かけていることを忘れるような眼鏡が欲しい」と話しています。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "極限の軽さと、鼻への負担を軽減する設計がポイントです。",
+                    "answerOptions": [
+                        { "text": "Ultra Light Titaniumを提案し、JINS史上最軽量の素材で負担を極限まで減らせることを訴求する。", "rationale": "Ultra Light TitaniumはJINS史上最軽量の素材を使用しており、お客様の「軽さ」や「重さで疲れる」という悩みを解決する最適な製品です。", "isCorrect": true },
+                        { "text": "JINS360を提案し、衝撃に強く壊れにくい構造であることを強調する。", "rationale": "耐久性はメリットですが、お客様の「軽さ」や「鼻の跡」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "Combination Titaniumを提案し、中顔面短縮効果で顔のバランスを整える点をアピールする。", "rationale": "美容効果は魅力的ですが、お客様の「軽さ」や「鼻の跡」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "JINS TODAY 25-26FWを提案し、最新のトレンドを取り入れたファッション性の高さを強調する。", "rationale": "トレンド性は重要ですが、お客様の「軽さ」や「鼻の跡」という機能的なニーズには応えられません。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "普段はコンタクトレンズを使用しているが、自宅でのリラックスタイムやちょっとした外出用に眼鏡を探している30代男性のお客様。「眼鏡をかけると顔の印象が変わりすぎるのが苦手で、できるだけ自然に見えるものがいい」と話しています。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "眼鏡の存在感を抑え、素顔に近い印象を保てるデザインが適しています。",
+                    "answerOptions": [
+                        { "text": "Ultra Light Titaniumを提案し、細身のフレームと軽量素材が顔なじみ良く、自然な印象を与えることを強調する。", "rationale": "Ultra Light Titaniumの繊細なデザインと軽さは、お客様の「顔の印象を変えたくない」というニーズに最適です。", "isCorrect": true },
+                        { "text": "JINS360を提案し、丈夫で歪みにくいので安心して使える点を強調する。", "rationale": "耐久性はメリットですが、お客様の「顔の印象を変えたくない」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "Combination Titaniumを提案し、オンオフ兼用で使える汎用性の高さをアピールする。", "rationale": "汎用性はメリットですが、お客様の「顔の印象を変えたくない」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "JINS TODAY 25-26FWを提案し、秋冬の最新トレンドを反映したデザインであることを強調する。", "rationale": "トレンド性は重要ですが、お客様の「顔の印象を変えたくない」というニーズには応えられません。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "SNSで最新のファッショントレンドを常にチェックしている20代女性のお客様。「シンプルな服装でも、かけるだけで今年っぽくなるような眼鏡が欲しい」と話しています。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "ファッションの主役となるような、トレンド感と美容効果を兼ね備えた製品が最適です。",
+                    "answerOptions": [
+                        { "text": "Combination Titaniumを提案し、中顔面短縮効果を意識したデザインで、かけるだけで顔のバランスが整って見える点をアピールする。", "rationale": "Combination Titaniumは、トレンドを意識したデザインと美容効果を両立しており、ファッション性を求めるお客様に最適です。TPOを問わず使いやすい商品です。", "isCorrect": true },
+                        { "text": "JINS360を提案し、衝撃に強く壊れにくいので安心して使える点を強調する。", "rationale": "耐久性はメリットですが、お客様の「今年っぽさ」というファッションへのニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "Ultra Light Titaniumを提案し、JINS史上最軽量でかけていることを忘れるほどの快適さを訴求する。", "rationale": "軽さは魅力ですが、お客様の「今年っぽさ」や「ファッション性」を重視するニーズには応えられません。", "isCorrect": false },
+                        { "text": "JINS TODAY 25-26FWを提案し、機能性と実用性を重視したシンプルなデザインであることを強調する。", "rationale": "JINS TODAYはトレンドを重視しますが、この選択肢の訴求ポイントは機能性に偏っており、お客様の「今年っぽさ」への直接的なアピールが弱いです。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "金属アレルギーがあり、これまでの眼鏡で鼻パッドやフレームが肌に触れる部分に痒みを感じることがあった30代男性のお客様。デザインはシンプルで上品なものを好んでいます。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "アレルギー対応素材と、お客様の好むデザインを両立できる製品が適しています。",
+                    "answerOptions": [
+                        { "text": "Combination Titaniumを提案し、ニッケルフリーの素材を使用しており、肌に優しく安心な点を強調する。", "rationale": "Combination Titaniumはニッケルフリー素材で金属アレルギーのお客様でも安心して提案できます。また、シンプルで上品なデザインも豊富です。", "isCorrect": true },
+                        { "text": "JINS360を提案し、丈夫で歪みにくいので長く使える点を強調する。", "rationale": "耐久性はメリットですが、金属アレルギーへの対応は訴求ポイントではありません。", "isCorrect": false },
+                        { "text": "Ultra Light Titaniumを提案し、JINS史上最軽量でかけていることを忘れるほどの快適さを訴求する。", "rationale": "軽さは魅力ですが、金属アレルギーへの対応は訴求ポイントではありません。", "isCorrect": false },
+                        { "text": "JINS TODAY 25-26FWを提案し、秋冬の最新トレンドを反映したデザインであることを強調する。", "rationale": "トレンド性は重要ですが、金属アレルギーへの対応は訴求ポイントではありません。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "20代のファッション業界で働く女性のお客様。「秋冬の最新トレンドを取り入れた眼鏡で、仕事でもプライベートでも使える洗練されたデザインのものが欲しい」と話しています。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "最新のファッショントレンドと、ビジネスシーンにも馴染むデザインを兼ね備えたコレクションが最適です。",
+                    "answerOptions": [
+                        { "text": "JINS TODAY 25-26FWを提案し、最新のファッショントレンドと機能性を両立したデザインであることを強調する。", "rationale": "JINS TODAYは、まさにそのシーズンの最新トレンドを反映したコレクションであり、お客様のニーズに最も合致します。", "isCorrect": true },
+                        { "text": "JINS360を提案し、衝撃に強く壊れにくいので安心して使える点を強調する。", "rationale": "耐久性はメリットですが、お客様の「最新トレンド」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "Ultra Light Titaniumを提案し、JINS史上最軽量でかけていることを忘れるほどの快適さを訴求する。", "rationale": "軽さは魅力ですが、お客様の「最新トレンド」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "Combination Titaniumを提案し、中顔面短縮効果で顔のバランスを整える点をアピールする。", "rationale": "美容効果は魅力的ですが、お客様の「最新トレンド」というニーズにはJINS TODAYがより適切です。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "30代男性のお客様で、普段はカジュアルな服装が多いが、眼鏡で少し大人っぽく、洗練された印象を加えたいと考えています。「主張しすぎず、でもトレンド感のある眼鏡」を探しています。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "トレンドを取り入れつつも日常使いしやすい、洗練されたデザインがポイントです。",
+                    "answerOptions": [
+                        { "text": "Combination Titaniumを提案し、トレンドを取り入れたデザインと上品な質感が、大人っぽい印象を演出することを強調する。", "rationale": "Combination Titaniumは、チタンの上品さと最新のデザインを兼ね備えており、カジュアルな服装にも馴染みつつ、洗練された印象を与えます。", "isCorrect": true },
+                        { "text": "JINS360を提案し、丈夫で歪みにくいので長く使える点を強調する。", "rationale": "耐久性はメリットですが、お客様の「大人っぽさ」や「トレンド感」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "Ultra Light Titaniumを提案し、JINS史上最軽量でかけていることを忘れるほどの快適さを訴求する。", "rationale": "軽さは魅力ですが、お客様の「大人っぽさ」や「トレンド感」というニーズには応えられません。", "isCorrect": false },
+                        { "text": "JINS TODAY 25-26FWを提案し、秋冬の最新トレンドを反映したデザインであることを強調する。", "rationale": "JINS TODAYもトレンドを重視しますが、お客様が求める「主張しすぎない大人っぽさ」という点ではCombination Titaniumがより適切です。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "40代のビジネスパーソンのお客様。「商談でも使えるような、安っぽく見えないデザインのものがいい。しかし、トレンド感も少し取り入れたい」と話しています。どの製品をどのように提案するのが最も効果的ですか？",
+                    "hint": "万能性、上質感、そして適度なトレンド感を兼ね備えた製品が最適です。",
+                    "answerOptions": [
+                        { "text": "Combination Titaniumを提案し、洗練されたデザインと上質な素材感がTPOを問わず、ビジネスシーンでもおしゃれに使えることを強調する。", "rationale": "Combination Titaniumは、ビジネスからカジュアルまで万能に使える上質感があり、お客様のニーズに最適です。", "isCorrect": true },
+                        { "text": "JINS360を提案し、丈夫で歪みにくいので安心して使える点を強調する。", "rationale": "耐久性はメリットですが、お客様の「上質感」や「トレンド感」というニーズには最適ではありません。", "isCorrect": false },
+                        { "text": "Ultra Light Titaniumを提案し、JINS史上最軽量の素材による快適さを訴求する。", "rationale": "軽さは魅力ですが、お客様の「安っぽく見えないデザイン」というニーズには応えられません。", "isCorrect": false },
+                        { "text": "JINS TODAY 25-26FWを提案し、秋冬の最新トレンドを反映したデザインであることを強調する。", "rationale": "トレンド性は重要ですが、トレンドに特化しすぎているため、商談の場では使いづらい可能性があります。", "isCorrect": false }
+                    ]
+                },
+                {
+                    "question": "20代の大学生のお客様。部活動でスポーツをしており、眼鏡が壊れることを心配しています。また、普段使いではファッションとして楽しめる個性的なデザインも求めています。どの製品を提案するのが最も適切ですか？",
+                    "hint": "スポーツ中の安全性と、普段のファッション性を両立できる製品が適しています。",
+                    "answerOptions": [
+                        { "text": "JINS360を提案し、衝撃に強い構造でスポーツ中も安心できることと、普段使いできるおしゃれなデザインがあることを強調する。", "rationale": "JINS360は、スポーツシーンでの耐久性と、日常的なファッション性を兼ね備えており、両方のニーズを解決する最適な製品です。", "isCorrect": true },
+                        { "text": "Ultra Light Titaniumを提案し、JINS史上最軽量でかけていることを忘れるほどの快適さを訴求する。", "rationale": "軽さは快適ですが、スポーツ中の「壊れにくさ」というニーズには最適ではありません。", "isCorrect": false },
+                        { "text": "Combination Titaniumを提案し、中顔面短縮効果で顔のバランスを整える点をアピールする。", "rationale": "美容効果は魅力的ですが、スポーツ中の「壊れにくさ」というニーズには直接応えられません。", "isCorrect": false },
+                        { "text": "JINS TODAY 25-26FWを提案し、秋冬の最新トレンドを反映したデザインであることを強調する。", "rationale": "トレンド性は重要ですが、スポーツ中の「壊れにくさ」というニーズには応えられません。", "isCorrect": false }
+                    ]
+                }
+            ]
+        };
+        
+        // Fisher-Yates shuffleアルゴリズム
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const totalQuestionsCount = quizData.questions.length;
+        const userAnswers = [];
+
+        const quizContainer = document.getElementById('quiz-container');
+        const endScreen = document.getElementById('end-screen');
+        const reviewScreen = document.getElementById('review-screen');
+        const questionText = document.getElementById('question-text');
+        const hintText = document.getElementById('hint-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const rationaleText = document.getElementById('rationale-text');
+        const nextButton = document.getElementById('next-button');
+        const restartButton = document.getElementById('restart-button');
+        const showAnswersButton = document.getElementById('show-answers-button');
+        const backToStartButton = document.getElementById('back-to-start-button');
+        const finalScore = document.getElementById('final-score');
+        const totalQuestionsElem = document.getElementById('total-questions');
+        const finalMessage = document.getElementById('final-message');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+        const reviewContent = document.getElementById('review-content');
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers.length = 0;
+            quizContainer.classList.remove('hidden');
+            endScreen.classList.add('hidden');
+            reviewScreen.classList.add('hidden');
+            totalQuestionsElem.textContent = totalQuestionsCount;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            const currentQuestion = quizData.questions[currentQuestionIndex];
+            
+            updateProgress();
+
+            questionText.textContent = currentQuestion.question;
+            hintText.textContent = `ヒント: ${currentQuestion.hint}`;
+            
+            // 選択肢をランダムにシャッフル
+            const shuffledOptions = [...currentQuestion.answerOptions];
+            shuffleArray(shuffledOptions);
+
+            shuffledOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.innerHTML = `<span class="font-medium">${option.text}</span>`;
+                button.classList.add('w-full', 'p-4', 'text-left', 'bg-white', 'border', 'border-gray-300', 'rounded-lg', 'shadow-sm', 'hover:bg-blue-50', 'hover:border-blue-400', 'transition-all', 'duration-200', 'focus:outline-none', 'focus:ring-2', 'focus:ring-blue-500', 'focus:ring-offset-2');
+                button.addEventListener('click', () => selectAnswer(option, button));
+                optionsContainer.appendChild(button);
+            });
+        }
+        
+        function updateProgress() {
+            progressText.textContent = `問題 ${currentQuestionIndex + 1} / ${totalQuestionsCount}`;
+            const progressPercentage = ((currentQuestionIndex + 1) / totalQuestionsCount) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+        }
+
+        function resetState() {
+            feedbackArea.classList.add('hidden');
+            nextButton.classList.add('hidden');
+            optionsContainer.innerHTML = '';
+        }
+
+        function selectAnswer(option, selectedButton) {
+            const allButtons = Array.from(optionsContainer.children);
+            allButtons.forEach(button => {
+                button.disabled = true;
+                button.classList.remove('hover:bg-blue-50', 'hover:border-blue-400');
+            });
+
+            feedbackBox.classList.remove('feedback-correct', 'feedback-incorrect');
+
+            if (option.isCorrect) {
+                score++;
+                feedbackTitle.textContent = '正解です！';
+                feedbackBox.classList.add('feedback-correct');
+                selectedButton.classList.add('feedback-correct', 'highlight-correct');
+            } else {
+                feedbackTitle.textContent = '不正解...';
+                feedbackBox.classList.add('feedback-incorrect');
+                selectedButton.classList.add('feedback-incorrect');
+                
+                const correctOptionText = quizData.questions[currentQuestionIndex].answerOptions.find(opt => opt.isCorrect).text;
+                allButtons.forEach(btn => {
+                    if (btn.textContent === correctOptionText) {
+                        btn.classList.add('feedback-correct');
+                    }
+                });
+            }
+
+            userAnswers.push({
+                question: quizData.questions[currentQuestionIndex].question,
+                selectedOption: option.text,
+                isCorrect: option.isCorrect,
+                rationale: option.rationale,
+                correctOption: quizData.questions[currentQuestionIndex].answerOptions.find(opt => opt.isCorrect).text
+            });
+
+            rationaleText.textContent = `解説: ${option.rationale}`;
+            feedbackArea.classList.remove('hidden');
+            nextButton.classList.remove('hidden');
+            nextButton.focus();
+        }
+
+        function showEndScreen() {
+            quizContainer.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            finalScore.textContent = score;
+            
+            let message = '';
+            const percentage = (score / totalQuestionsCount) * 100;
+            if (percentage === 100) {
+                message = '素晴らしい！全問正解です。完璧な製品知識と顧客理解力です。';
+            } else if (percentage >= 80) {
+                message = '優秀です！ほとんどのシナリオで最適な提案ができています。';
+            } else if (percentage >= 50) {
+                message = 'まずまずの結果です。もう一度挑戦して、知識を完璧にしましょう。';
+            } else {
+                message = 'もう少し学習が必要かもしれません。解説をよく読んで再挑戦してみましょう。';
+            }
+            finalMessage.textContent = message;
+        }
+
+        function showReviewScreen() {
+            endScreen.classList.add('hidden');
+            reviewScreen.classList.remove('hidden');
+            reviewContent.innerHTML = '';
+
+            userAnswers.forEach((answer, index) => {
+                const reviewItem = document.createElement('div');
+                reviewItem.classList.add('bg-gray-100', 'p-6', 'rounded-xl', 'border-l-4');
+                reviewItem.classList.add(answer.isCorrect ? 'feedback-correct' : 'feedback-incorrect');
+
+                reviewItem.innerHTML = `
+                    <h3 class="font-bold text-lg mb-2">問題 ${index + 1}:</h3>
+                    <p class="text-gray-900 mb-2">${answer.question}</p>
+                    <p class="text-sm">あなたの回答: <span class="font-semibold">${answer.selectedOption}</span></p>
+                    <p class="text-sm mt-1">正解: <span class="font-semibold">${answer.correctOption}</span></p>
+                    <p class="text-sm mt-3 leading-relaxed">解説: ${answer.rationale}</p>
+                `;
+                reviewContent.appendChild(reviewItem);
+            });
+        }
+
+        nextButton.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < totalQuestionsCount) {
+                showQuestion();
+            } else {
+                showEndScreen();
+            }
+        });
+
+        restartButton.addEventListener('click', startQuiz);
+        showAnswersButton.addEventListener('click', showReviewScreen);
+        backToStartButton.addEventListener('click', startQuiz);
+
+        document.addEventListener('DOMContentLoaded', startQuiz);
+    </script>
+</body>
+</html>
